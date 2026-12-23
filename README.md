@@ -44,6 +44,10 @@ GitHub 手動執行提供「只測試 8591 讀取」和「發送 Discord 連接�
 
 暫停：Actions → 此工作流 → 選單 → Disable workflow。恢復用 Enable workflow。
 
+商品列表使用網站現行的 `https://api.8591.com.tw/v5/mall/lists`；舊的 `/v4/mall/getList` 已回傳 HTTP 404。請求失敗時，日誌會顯示 HTTP 狀態碼及 curl 錯誤碼，不會顯示 Webhook 網址或回應內容。
+
+長期停用後恢復前，先以 `--preview` 確認所有分頁可讀取；若不希望補發停用期間的商品，可將目前商品編號合併到既有 `seen` 基準，保留歷史記錄。若有 `pending` 待發通知，應先確認並處理，不要直接清除。
+
 工作流需要提交 .monitor/state.json。若保存步驟失敗，檢查 Actions 讀寫權限、組織政策和分支保護。建議使用專用倉庫。
 
 如果發送成功後程式中斷、或 GitHub 未能保存記錄，下一次可能重複一則通知。這是盡量避免漏通知的取捨。網站讀取失敗時可查看 Actions 的紅色失敗記錄，並開啟 GitHub 的失敗通知。

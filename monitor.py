@@ -10,7 +10,7 @@ import sys
 import time
 from urllib.parse import urlencode, urlsplit, urlunsplit, parse_qsl
 
-API = "https://api.8591.com.tw/v4/mall/getList"
+API = "https://api.8591.com.tw/v5/mall/lists"
 SCOPE = "66531:2:3:all"
 
 
@@ -23,7 +23,8 @@ def request_json(url, payload=None):
     args = ["curl", "--silent", "--show-error", "--fail-with-body",
             "--connect-timeout", "15", "--max-time", "45",
             "--user-agent", "8591ListingMonitor/1.0",
-            "--header", "Accept: application/json", url]
+            "--header", "Accept: application/json",
+            "--write-out", "\n%{http_code}", url]
     raw = None
     if payload is None:
         args[1:1] = ["--retry", "2", "--retry-delay", "2"]
@@ -34,11 +35,13 @@ def request_json(url, payload=None):
         result = subprocess.run(args, input=raw, capture_output=True, timeout=150)
     except (OSError, subprocess.TimeoutExpired):
         raise MonitorError("网络请求未完成，或找不到 curl。") from None
+    body, _, status = result.stdout.rpartition(b"\n")
     if result.returncode:
         # Never print the secret URL or the response body.
-        raise MonitorError(f"网络或 HTTP 请求失败（curl {result.returncode}），记录已保留。")
+        http_status = status.decode("ascii") if re.fullmatch(rb"[0-9]{3}", status) else "unknown"
+        raise MonitorError(f"网络或 HTTP 请求失败（HTTP {http_status}，curl {result.returncode}），记录已保留。")
     try:
-        return json.loads(result.stdout)
+        return json.loads(body)
     except (ValueError, UnicodeError):
         raise MonitorError("返回内容不是 JSON；可能是验证页面或网站接口已改变。") from None
 
